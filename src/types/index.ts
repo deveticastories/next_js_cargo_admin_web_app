@@ -76,6 +76,8 @@ export interface Store extends BaseRecord {
 /** A country usable as a delivery partner's From/To route endpoint. */
 export interface Country extends BaseRecord {
   name: string;
+  /** The country's seeded locations (cargo-backend's `Country.location`) — the only valid picks for a customer's location. */
+  locations: string[];
 }
 
 /** A product name picked in the Repacking / Package ready packing lists. */
@@ -118,6 +120,10 @@ export interface PricingRoute {
 
 export interface PickupAssign extends BaseRecord {
   transport: string;
+  /** Optional Sender customer name — "" when none was chosen. */
+  sender: string;
+  /** Optional Receiver customer name — "" when none was chosen. */
+  receiver: string;
   lrNo: string;
   bundleCount: number;
   amount: number;
@@ -341,6 +347,8 @@ export interface FieldConfig {
   createLabel?: string;
   /** For type "search-select": called with the currently typed search text when "Add new" is clicked. */
   onCreateNew?: (query: string) => void;
+  /** Form keys reset to "" when this field changes — e.g. Country clears its dependent Location. */
+  clears?: string[];
 }
 
 export interface ColumnConfig<T> {

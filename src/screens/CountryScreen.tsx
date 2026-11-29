@@ -1,29 +1,28 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
 import { useCargoData } from "@/components/providers/CargoDataProvider";
 import { MasterView } from "@/components/shared/MasterView";
 
 /**
- * Countries usable as a delivery partner's From/To route endpoints. Lets
- * another screen (e.g. Delivery partners' From/To country search) deep-link
- * straight into "add a new country" — ?new=1&name=<typed text>.
+ * Countries and their locations, as seeded by cargo-backend on startup. View
+ * only — they're fixed master data that every country/location dropdown
+ * (Receivers, Delivery partners) picks from, so nothing here adds, edits or
+ * deletes them.
  */
 export function CountryScreen() {
   const { countries } = useCargoData();
-  const searchParams = useSearchParams();
-  const autoOpenNew = searchParams.get("new") === "1";
-  const prefillName = searchParams.get("name") ?? "";
 
   return (
     <MasterView
       title="Country"
-      desc="Countries used for delivery partners' From/To routes"
-      fields={[{ key: "name", label: "Name", required: true }]}
-      columns={[{ key: "name", label: "Name" }]}
+      desc="Predefined countries and their locations"
+      fields={[]}
+      columns={[
+        { key: "name", label: "Name" },
+        { key: "locations", label: "Locations", render: (r) => r.locations.join(", ") || "—" },
+      ]}
       collection={countries}
-      autoOpenNew={autoOpenNew}
-      initialNewValues={prefillName ? { name: prefillName } : undefined}
+      readOnly
     />
   );
 }

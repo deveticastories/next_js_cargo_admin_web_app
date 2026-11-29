@@ -28,7 +28,8 @@ import { Plus } from "lucide-react";
 export interface MasterViewProps<T extends RecordWithId> {
   title: string;
   desc: string;
-  fields: FieldConfig[];
+  /** The form's fields — or a function of the current form values, for dependent options (e.g. Location by Country). */
+  fields: FieldConfig[] | ((form: Record<string, unknown>) => FieldConfig[]);
   columns: ColumnConfig<T>[];
   collection: ApiCollection<T>;
   /** Set false for records with no Active/Inactive status (e.g. pricing, expenses). */
@@ -48,6 +49,8 @@ export interface MasterViewProps<T extends RecordWithId> {
   confirmStatusToggle?: boolean;
   /** Overrides the status shown in the table (defaults to `row.status`). Anything other than Active/Inactive (e.g. a container's "Stuffed") shows as a plain, non-clickable badge. */
   statusOf?: (row: T) => string | undefined;
+  /** View-only master data (e.g. seeded countries): no New, edit, delete or status toggle. */
+  readOnly?: boolean;
 }
 
 const STATUS_FIELD: FieldConfig = { key: "status", label: "Status", type: "select", options: ["Active", "Inactive"] };
@@ -59,7 +62,7 @@ function errorMessage(err: unknown, fallback: string): string {
 export function MasterView<T extends RecordWithId>({
   title,
   desc,
-  fields,
+  fields: fieldsProp,
   columns,
   collection,
   hasStatus = true,
@@ -71,6 +74,7 @@ export function MasterView<T extends RecordWithId>({
   isFieldDisabled,
   confirmStatusToggle = false,
   statusOf = (row) => (row as { status?: string }).status,
+  readOnly = false,
 }: MasterViewProps<T>) {
   const { items: rows, loading, error: loadError, create, update, remove } = collection;
   const [query, setQuery] = useState("");
@@ -82,6 +86,11 @@ export function MasterView<T extends RecordWithId>({
     ...(hasStatus ? { status: "Active" as Status } : {}),
     ...(autoOpenNew ? initialNewValues : undefined),
   }));
+  const fields = typeof fieldsProp === "function" ? fieldsProp(form) : fieldsProp;
+  const setField = (key: string, value: unknown) => {
+    const cleared = Object.fromEntries((fields.find((f) => f.key === key)?.clears ?? []).map((k) => [k, ""]));
+    setForm({ ...form, ...cleared, [key]: value });
+  };
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   // Which row's delete/status-toggle request is currently in flight — DataTable dims that
@@ -176,7 +185,7 @@ export function MasterView<T extends RecordWithId>({
           render: (row) => {
             const status = statusOf(row);
             // Only Active/Inactive toggle — any other status is set elsewhere and shown read-only.
-            if (status && status !== "Active" && status !== "Inactive") return <Badge value={status} />;
+            if (readOnly || (status && status !== "Active" && status !== "Inactive")) return <Badge value={status} />;
             return (
               <span
                 onClick={() => busyRowId !== row.id && toggleStatus(row)}
@@ -203,16 +212,26 @@ export function MasterView<T extends RecordWithId>({
         </div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           <SearchBar value={query} onChange={setQuery} />
-          <Button variant="primary" onClick={() => openNew(initialNewValues)}>
-            <Plus size={15} /> New
-          </Button>
+          {!readOnly && (
+            <Button variant="primary" onClick={() => openNew(initialNewValues)}>
+              <Plus size={15} /> New
+            </Button>
+          )}
         </div>
       </div>
       {loadError && <div className="cc-alert-error" style={{ margin: "14px 18px 0" }}>{loadError}</div>}
       {loading ? (
         <SkeletonTable columns={allColumns.length + 1} />
       ) : (
-        <DataTable columns={allColumns} rows={filtered} onEdit={openEdit} onDelete={handleDelete} canDelete={canDelete} canEdit={canEdit} busyRowId={busyRowId} />
+        <DataTable
+          columns={allColumns}
+          rows={filtered}
+          onEdit={readOnly ? undefined : openEdit}
+          onDelete={readOnly ? undefined : handleDelete}
+          canDelete={canDelete}
+          canEdit={canEdit}
+          busyRowId={busyRowId}
+        />
       )}
       {footer?.(rows)}
       {modalRow && (
@@ -222,7 +241,7 @@ export function MasterView<T extends RecordWithId>({
               key={f.key}
               field={isFieldDisabled?.(f.key, rows.find((r) => r.id === modalRow)) ? { ...f, disabled: true } : f}
               value={form[f.key]}
-              onChange={(k, v) => setForm({ ...form, [k]: v })}
+              onChange={setField}
               error={formError && f.required && !form[f.key] ? formError : null}
             />
           ))}

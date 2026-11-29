@@ -38,6 +38,13 @@ function refField(ref: unknown, field: string): string {
   return "";
 }
 
+/** A customer's country name — "" when the booking's customer ref left it as a bare Country id. */
+function refCountry(ref: unknown): string {
+  if (!ref || typeof ref !== "object" || !("country" in ref)) return "";
+  const country = (ref as { country?: unknown }).country;
+  return country && typeof country === "object" && "name" in country ? String((country as { name?: unknown }).name ?? "") : "";
+}
+
 function pickupLrNo(ref: unknown, submitted?: Record<string, unknown>): string {
   if (ref && typeof ref === "object" && "lrNo" in ref) return String((ref as { lrNo?: unknown }).lrNo ?? "");
   return (submitted?.pickupOption as string | undefined) ?? "";
@@ -66,9 +73,9 @@ function toFrontend(doc: BackendDoc, submitted?: Record<string, unknown>): Booki
     bundleHandlingCharge: Number(doc.bundleHandlingCharge ?? 0),
     actualBundle: Number(doc.bundle ?? 0),
     senderLocation: refField(doc.sender, "location"),
-    senderCountry: refField(doc.sender, "country"),
+    senderCountry: refCountry(doc.sender),
     receiverLocation: refField(doc.receiver, "location"),
-    receiverCountry: refField(doc.receiver, "country"),
+    receiverCountry: refCountry(doc.receiver),
     createdAt: doc.createdAt ? String(doc.createdAt) : undefined,
     status: statusToStr(doc.status),
   };

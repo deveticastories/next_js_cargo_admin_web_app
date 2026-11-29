@@ -82,7 +82,7 @@ export const PAGE_TITLES: Record<string, [string, string]> = {
   "/admin/team": ["Team", "Admins and employees who use this admin panel"],
   "/admin/customers": ["Customers", "Senders who book shipments and receivers who collect them"],
   "/admin/stores": ["Stores", "Kochi and UAE store locations"],
-  "/admin/country": ["Country", "Countries used for delivery partners' From/To routes"],
+  "/admin/country": ["Country", "Predefined countries and their locations"],
   "/admin/delivery-partners": ["Delivery partners", "Last-mile delivery vendors at the receiving end"],
   "/admin/pickup-partners": ["Pickup partners", "Third-party partners who collect bundles from senders"],
   "/admin/pricing": ["Pricing", "Route-wise price per unit of measure"],

@@ -102,6 +102,12 @@ export function SearchableSelect({
       {open && (
         <div className="cc-searchselect-panel">
           <div className="cc-searchselect-list">
+            {/* Optional fields need a way back to "nothing chosen". */}
+            {!required && value && (
+              <div className="cc-searchselect-option cc-searchselect-placeholder" onClick={() => select("")}>
+                Clear {label.toLowerCase()}
+              </div>
+            )}
             {filtered.length === 0 ? (
               <div className="cc-searchselect-empty">No {label.toLowerCase()} matches &ldquo;{query}&rdquo;</div>
             ) : (

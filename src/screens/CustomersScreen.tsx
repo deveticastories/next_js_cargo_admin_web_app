@@ -9,7 +9,10 @@ import { money } from "@/utils/format";
 
 /** Senders (who book shipments) and receivers (who collect them), as two tabs. */
 export function CustomersScreen() {
-  const { senders, receivers } = useCargoData();
+  const { senders, receivers, countries } = useCargoData();
+  // Receiver country/location come only from the seeded Country master — Location lists
+  // just the chosen country's locations, and changing Country clears it.
+  const locationsOf = (country: unknown) => countries.items.find((c) => c.name === country)?.locations ?? [];
   // Lets another screen (e.g. Pre-booking's Sender search) deep-link straight into
   // "add a new sender" — ?tab=sender&newSender=1&senderName=<typed text>.
   const searchParams = useSearchParams();
@@ -52,12 +55,26 @@ export function CustomersScreen() {
         <MasterView
           title="Receivers"
           desc="People who collect shipments at the destination"
-          fields={[
+          fields={(form) => [
             { key: "name", label: "Name", required: true },
             { key: "whatsapp", label: "WhatsApp number", required: true },
             { key: "alternativeNo", label: "Alternative number" },
-            { key: "country", label: "Country", required: true },
-            { key: "location", label: "Location", required: true },
+            {
+              key: "country",
+              label: "Country",
+              type: "select",
+              options: countries.items.map((c) => c.name),
+              required: true,
+              clears: ["location"],
+            },
+            {
+              key: "location",
+              label: "Location",
+              type: "select",
+              options: locationsOf(form.country),
+              required: true,
+              disabled: !form.country,
+            },
             { key: "discount", label: "Discount (amount)", type: "number" },
           ]}
           columns={[

@@ -23,7 +23,7 @@ const isAssignableTransport = (name: string) => !NON_TRANSPORT_PARTNER.test(name
 
 /** Assign a transport (pickup partner) and LR number to a collection run. */
 export function PickupAssignScreen() {
-  const { pickupAssigns, pickupPartners } = useCargoData();
+  const { pickupAssigns, pickupPartners, senders, receivers } = useCargoData();
   // Clicking a "Pending" row's Pickup status badge opens this popup to record how many
   // bundles were actually collected, then marks that row "Collected". Once collected,
   // the badge is locked — no popup, no further pickup-status changes from the table.
@@ -109,6 +109,21 @@ export function PickupAssignScreen() {
             options: pickupPartners.items.map((p) => p.name).filter(isAssignableTransport),
             required: true,
           },
+          // Optional — only when the run is for a known sender / receiver.
+          {
+            key: "sender",
+            label: "Sender",
+            type: "search-select",
+            options: senders.items.map((c) => c.name),
+            placeholder: "Search sender (optional)",
+          },
+          {
+            key: "receiver",
+            label: "Receiver",
+            type: "search-select",
+            options: receivers.items.map((c) => c.name),
+            placeholder: "Search receiver (optional)",
+          },
           { key: "lrNo", label: "LR number", required: true },
           { key: "bundleCount", label: "Number of bundles", type: "number", required: true },
           { key: "amount", label: "Amount", type: "number", required: true },
@@ -119,6 +134,8 @@ export function PickupAssignScreen() {
         ]}
         columns={[
           { key: "transport", label: "Transport" },
+          { key: "sender", label: "Sender", render: (r) => r.sender || "—" },
+          { key: "receiver", label: "Receiver", render: (r) => r.receiver || "—" },
           { key: "lrNo", label: "LR No" },
           { key: "bundleCount", label: "Bundles" },
           { key: "amount", label: "Amount", render: (r) => r.amount || 0 },
