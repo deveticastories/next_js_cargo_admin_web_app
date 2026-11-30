@@ -10,8 +10,8 @@
  * (e.g. the Vercel deployment) can't call it directly — the browser blocks it
  * as mixed content. `next.config.ts` proxies `/api/*` here server-side instead.
  */
-// export const BACKEND_API_URL = "http://3.107.18.59/api";
-export const BACKEND_API_URL = "http://localhost:4005/api";
+export const BACKEND_API_URL = "http://3.107.18.59/api";
+// export const BACKEND_API_URL = "http://localhost:4005/api";
 /** What the browser calls: same-origin `/api`, rewritten to `BACKEND_API_URL` by Next.js. */
 export const API_BASE_URL = "/api";
 
