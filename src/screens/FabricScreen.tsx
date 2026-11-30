@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useCargoData } from "@/components/providers/CargoDataProvider";
 import { MasterView } from "@/components/shared/MasterView";
+import { sanitizeName, validateName } from "@/utils/validation";
 
 /**
  * Fabrics used in Repacking and Package ready packing lists. Lets the packing list's Fabric search deep-link straight into
@@ -12,13 +13,15 @@ export function FabricScreen() {
   const { fabrics } = useCargoData();
   const searchParams = useSearchParams();
   const autoOpenNew = searchParams.get("new") === "1";
-  const prefillName = searchParams.get("name") ?? "";
+  const prefillName = sanitizeName(searchParams.get("name") ?? "");
 
   return (
     <MasterView
       title="Fabric"
       desc="Fabrics used in Repacking and Package ready packing lists"
-      fields={[{ key: "name", label: "Name", required: true }]}
+      fields={[
+        { key: "name", label: "Name", required: true, unique: true, validate: validateName, sanitize: sanitizeName },
+      ]}
       columns={[{ key: "name", label: "Name" }]}
       collection={fabrics}
       autoOpenNew={autoOpenNew}

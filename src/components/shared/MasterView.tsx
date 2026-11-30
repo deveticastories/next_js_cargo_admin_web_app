@@ -92,6 +92,7 @@ export function MasterView<T extends RecordWithId>({
     setForm({ ...form, ...cleared, [key]: value });
   };
   const [formError, setFormError] = useState("");
+  const [saveAttempt, setSaveAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   // Which row's delete/status-toggle request is currently in flight — DataTable dims that
   // row's action so a second click can't fire while the first is still saving.
@@ -126,16 +127,38 @@ export function MasterView<T extends RecordWithId>({
   const close = () => setModalRow(null);
 
   const save = async () => {
+    setSaveAttempt((n) => n + 1);
     for (const f of fields) {
       if (f.required && !String(form[f.key] ?? "").trim()) {
         setFormError(`${f.label} is required.`);
         return;
       }
+      // Case- and space-insensitive, so "packet", " PACKET " and "P ACKET" all clash with "PACKET".
+      const normalize = (v: unknown) => String(v ?? "").replace(/\s+/g, "").toLowerCase();
+      const value = normalize(form[f.key]);
+      const isDuplicate = (row: T) =>
+        row.id !== modalRow && normalize((row as unknown as Record<string, unknown>)[f.key]) === value;
+      if (f.unique && value && rows.some(isDuplicate)) {
+        setFormError(`${f.label} already exists.`);
+        return;
+      }
+      // Runs on Edit as well as Add — a record saved before a rule existed must be fixed before it saves again.
+      const raw = String(form[f.key] ?? "").trim();
+      const invalid = f.validate && raw ? f.validate(raw) : null;
+      if (invalid) {
+        setFormError(invalid);
+        return;
+      }
+    }
+    // Validated fields are saved exactly as checked — trimmed, so no stray edge spaces reach the API.
+    const payload = { ...form };
+    for (const f of fields) {
+      if (f.validate && typeof payload[f.key] === "string") payload[f.key] = (payload[f.key] as string).trim();
     }
     setSaving(true);
     try {
-      if (modalRow === "new") await create(form);
-      else await update(modalRow as string, form);
+      if (modalRow === "new") await create(payload);
+      else await update(modalRow as string, payload);
       close();
     } catch (err) {
       setFormError(errorMessage(err, "Something went wrong. Please try again."));
@@ -242,13 +265,18 @@ export function MasterView<T extends RecordWithId>({
               field={isFieldDisabled?.(f.key, rows.find((r) => r.id === modalRow)) ? { ...f, disabled: true } : f}
               value={form[f.key]}
               onChange={setField}
-              error={formError && f.required && !form[f.key] ? formError : null}
             />
           ))}
-          {hasStatus && (
+          {/* New records are always created Active (see `openNew`); status is only changed via Edit. */}
+          {hasStatus && modalRow !== "new" && (
             <Field field={STATUS_FIELD} value={form.status} onChange={(k, v) => setForm({ ...form, [k]: v })} />
           )}
-          {formError && <div className="cc-error">{formError}</div>}
+          {/* Keyed by save attempt so a repeated Save replays the fade-in instead of looking unresponsive. */}
+          {formError && (
+            <div key={saveAttempt} className="cc-alert-error" role="alert">
+              {formError}
+            </div>
+          )}
         </Modal>
       )}
       {statusConfirmRow && (

@@ -9,6 +9,7 @@ import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { NoticeModal } from "@/components/ui/NoticeModal";
 import { Field } from "@/components/ui/Field";
 import { ApiError } from "@/utils/apiClient";
+import { sanitizeLrNo, validateLrNo } from "@/utils/validation";
 import type { PickupAssign } from "@/types";
 
 // Booking's own "pickup via" choices, which also live in the Pickup partners master — they
@@ -106,6 +107,7 @@ export function PickupAssignScreen() {
             key: "transport",
             label: "Choose transport",
             type: "select",
+            placeholder: "Select transport",
             options: pickupPartners.items.map((p) => p.name).filter(isAssignableTransport),
             required: true,
           },
@@ -124,7 +126,15 @@ export function PickupAssignScreen() {
             options: receivers.items.map((c) => c.name),
             placeholder: "Search receiver (optional)",
           },
-          { key: "lrNo", label: "LR number", required: true },
+          {
+            key: "lrNo",
+            label: "LR number",
+            required: true,
+            unique: true,
+            placeholder: "e.g. LR-2026/0012",
+            validate: validateLrNo,
+            sanitize: sanitizeLrNo,
+          },
           { key: "bundleCount", label: "Number of bundles", type: "number", required: true },
           { key: "amount", label: "Amount", type: "number", required: true },
           { key: "paymentStatus", label: "Payment status", type: "select", options: ["Unpaid", "Paid"], required: true },

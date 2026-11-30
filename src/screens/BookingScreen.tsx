@@ -276,13 +276,21 @@ export function BookingScreen() {
   };
 
   const save = async () => {
-    if (
-      !form.sender ||
-      !form.receiver ||
-      !form.pickupVia ||
-      !form.bundleCount
-    ) {
-      setError("Sender, receiver, pick up via and bundle count are required.");
+    // Name exactly which required fields are still empty, including a Branded booking's
+    // brand handling charge (only shown — and so only required — for Branded products).
+    const missing = [
+      !form.sender && "Sender",
+      !form.receiver && "Receiver",
+      !form.pickupVia && "Pick up via",
+      !form.bundleCount && "Bundle count",
+      form.productType === "Branded" && !(Number(form.brandHandlingCharge) > 0) && "Brand handling charge",
+    ].filter(Boolean) as string[];
+    if (missing.length) {
+      setError(
+        missing.length === 1
+          ? `${missing[0]} is required.`
+          : `${missing.slice(0, -1).join(", ")} and ${missing.at(-1)} are required.`,
+      );
       return;
     }
     const directToStore = form.pickupVia === "Direct to Store";
@@ -700,6 +708,7 @@ export function BookingScreen() {
                     key: "brandHandlingCharge",
                     label: "Brand handling charge",
                     type: "number",
+                    required: true,
                   }}
                   value={form.brandHandlingCharge}
                   onChange={set}

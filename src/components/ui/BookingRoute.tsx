@@ -1,4 +1,3 @@
-import { Ship } from "lucide-react";
 import type { Booking, Receiver, Sender } from "@/types";
 
 /**
@@ -19,7 +18,7 @@ export function bookingPlace(
   return [b.receiverLocation || r?.location, b.receiverCountry || r?.country].filter(Boolean).join(", ");
 }
 
-/** Sender → receiver with the from/to places highlighted, like the mobile app's booking card. */
+/** Sender and receiver side by side, each labelled, with the from/to places highlighted. */
 export function BookingRoute({
   booking,
   senders,
@@ -32,15 +31,14 @@ export function BookingRoute({
   return (
     <div className="cc-route">
       <div className="cc-route-end">
+        <span className="cc-route-tag">Sender</span>
         <span className="cc-route-name">{booking.sender || "—"}</span>
         <span className="cc-route-place cc-route-from">
           {bookingPlace(booking, "sender", senders, receivers) || "—"}
         </span>
       </div>
-      <span className="cc-route-line" aria-hidden>
-        <Ship size={14} />
-      </span>
       <div className="cc-route-end">
+        <span className="cc-route-tag">Receiver</span>
         <span className="cc-route-name">{booking.receiver || "—"}</span>
         <span className="cc-route-place cc-route-to">
           {bookingPlace(booking, "receiver", senders, receivers) || "—"}

@@ -79,12 +79,13 @@ function emptyLine(): BundleLineItem {
   return { netWeight: "", grossWeight: "", product: "", qty: "", unit: "", fabric: "", description: "" };
 }
 
-const LINE_COLUMNS: { key: keyof BundleLineItem; label: string }[] = [
-  { key: "netWeight", label: "Net wt (kg)" },
-  { key: "grossWeight", label: "Gross wt (kg)" },
-  { key: "product", label: "Product name" },
-  { key: "qty", label: "Qty" },
-  { key: "unit", label: "Unit" },
+// `required` fields get a "*" on their label and are enforced by `lineError` on Save.
+const LINE_COLUMNS: { key: keyof BundleLineItem; label: string; required?: boolean }[] = [
+  { key: "netWeight", label: "Net wt (kg)", required: true },
+  { key: "grossWeight", label: "Gross wt (kg)", required: true },
+  { key: "product", label: "Product name", required: true },
+  { key: "qty", label: "Qty", required: true },
+  { key: "unit", label: "Unit", required: true },
   { key: "fabric", label: "Fabric" },
   { key: "description", label: "Description" },
 ];
@@ -384,9 +385,18 @@ export function BundleWorkspace({ mode, bookings }: BundleWorkspaceProps) {
 
   // cargo-backend requires a real Product and Unit on every product line it stores — a line with any
   // other field filled in (qty, fabric, description) but no product or unit picked can't be saved.
+  // Net/gross weight are per bundle (entered on the first item card only) and also required, so a
+  // bundle can never be saved with blank weights.
   const lineError = (bundleLines: BundleLineItem[]) => {
     const filled = bundleLines.filter((l) => l.product || l.qty || l.unit || l.fabric || l.description);
+    const net = Number(bundleLines[0]?.netWeight);
+    const gross = Number(bundleLines[0]?.grossWeight);
+    if (!(net > 0)) return "Net weight (kg) is required.";
+    if (!(gross > 0)) return "Gross weight (kg) is required.";
+    if (gross < net) return "Gross weight can't be less than net weight.";
+    if (filled.length === 0) return "Add at least one item to the packing list before saving.";
     if (filled.some((l) => !l.product)) return "Each item needs a product selected.";
+    if (filled.some((l) => !(Number(l.qty) > 0))) return "Each item needs a quantity.";
     if (filled.some((l) => !l.unit)) return "Each item needs a unit selected.";
     return "";
   };
@@ -862,7 +872,10 @@ export function BundleWorkspace({ mode, bookings }: BundleWorkspaceProps) {
                           <div className="cc-line-item-weights">
                             {WEIGHT_COLUMNS.map((c) => (
                               <div className="cc-line-field" key={c.key}>
-                                <label>{c.label}</label>
+                                <label>
+                                  {c.label}
+                                  {c.required ? " *" : ""}
+                                </label>
                                 <input
                                   className="cc-line-input"
                                   value={line[c.key]}
@@ -879,7 +892,7 @@ export function BundleWorkspace({ mode, bookings }: BundleWorkspaceProps) {
                             return master ? (
                               <div className="cc-line-field" key={c.key}>
                                 <SearchableSelect
-                                  label={c.label}
+                                  label={c.required ? `${c.label} *` : c.label}
                                   placeholder={`Choose ${c.label.toLowerCase()}`}
                                   value={line[c.key]}
                                   options={master.options}
@@ -890,7 +903,10 @@ export function BundleWorkspace({ mode, bookings }: BundleWorkspaceProps) {
                               </div>
                             ) : (
                             <div className="cc-line-field" key={c.key}>
-                              <label>{c.label}</label>
+                              <label>
+                                {c.label}
+                                {c.required ? " *" : ""}
+                              </label>
                               <input
                                 className="cc-line-input"
                                 value={line[c.key]}

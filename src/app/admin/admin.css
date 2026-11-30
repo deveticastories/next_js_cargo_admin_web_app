@@ -1496,23 +1496,31 @@ table.cc-table tr.cc-table-expanded:hover > td {
   justify-content: flex-start;
 }
 
-/** Booking list "Sender → Receiver" cell — mirrors the mobile app's booking card route. */
+/** Booking list "Sender → Receiver" cell — two equal labelled columns split by a divider. */
 .cc-route {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 300px;
+  align-items: stretch;
+  gap: 16px;
+  min-width: 340px;
 }
 .cc-route-end {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 4px;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 0;
 }
-.cc-route-end:last-child {
-  align-items: flex-end;
-  text-align: right;
+.cc-route-end + .cc-route-end {
+  padding-left: 16px;
+  border-left: 1px solid var(--border);
+}
+.cc-route-tag {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
 }
 .cc-route-name {
   font-weight: 600;

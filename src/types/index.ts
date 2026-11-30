@@ -343,6 +343,14 @@ export interface FieldConfig {
   placeholder?: string;
   /** Renders the input read-only — for a value the form computes rather than the user types. */
   disabled?: boolean;
+  /** HTML `autocomplete` hint. Password inputs default to "new-password" so the browser never fills a saved login. */
+  autoComplete?: string;
+  /** MasterView rejects a save whose value matches another loaded record's — shown as "<label> already exists." */
+  unique?: boolean;
+  /** MasterView runs this on save over the trimmed value; a returned message blocks the save. */
+  validate?: (value: string) => string | null;
+  /** Rewrites each typed/pasted value before it reaches the form, e.g. to strip disallowed characters. */
+  sanitize?: (value: string) => string;
   /** For type "search-select": label on the bottom "Add new X" row, e.g. "Add new country". */
   createLabel?: string;
   /** For type "search-select": called with the currently typed search text when "Add new" is clicked. */

@@ -145,10 +145,24 @@ async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: numbe
   }
 }
 
+/**
+ * Raw MongoDB/Mongoose text some cargo-backend endpoints pass straight through — shown as a
+ * plain-language message instead, e.g. "E11000 duplicate key error … dup key: { preBookingId: … }".
+ */
+function friendlyServerMessage(message: string): string {
+  if (/E11000|duplicate key/i.test(message)) {
+    return "This record clashes with one that already exists (duplicate ID or value). Please refresh and try again.";
+  }
+  if (/Cast to ObjectId failed|BSONError|MongoServerError|MongoNetworkError/i.test(message)) {
+    return "The server ran into a problem. Please try again in a moment.";
+  }
+  return message;
+}
+
 /** cargo-backend's envelope is `{ success, message?, ...data }` — never `{ error }`. */
 async function errorFromResponse(res: Response): Promise<ApiError> {
   const body = (await res.json().catch(() => ({}))) as { message?: string };
-  if (body.message) return new ApiError(body.message, res.status);
+  if (body.message) return new ApiError(friendlyServerMessage(body.message), res.status);
   if (res.status >= 500) return new ApiError("The server ran into a problem. Please try again in a moment.", res.status);
   return new ApiError(`Request failed (${res.status}).`, res.status);
 }

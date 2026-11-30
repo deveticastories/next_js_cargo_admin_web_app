@@ -13,7 +13,9 @@ import { MasterView } from "@/components/shared/MasterView";
  */
 export function TeamScreen() {
   const { employees, roles } = useCargoData();
-  const roleOptions = roles.items.filter((r) => r.status !== "Inactive").map((r) => r.name);
+  const roleOptions = roles.items
+    .filter((r) => r.status !== "Inactive")
+    .map((r) => r.name);
 
   return (
     <MasterView
@@ -22,15 +24,29 @@ export function TeamScreen() {
       fields={[
         { key: "name", label: "Name", required: true },
         { key: "empId", label: "Employee ID", required: true },
-        { key: "contact", label: "Contact number", required: true },
+        { key: "contact", label: "Contact number", required: true, unique: true },
         { key: "bloodGroup", label: "Blood group" },
-        { key: "role", label: "Role", type: "select", options: roleOptions, required: true },
-        { key: "email", label: "Login email", type: "email", required: true },
+        {
+          key: "role",
+          label: "Role",
+          type: "select",
+          options: roleOptions,
+          required: true,
+        },
+        // Not "email"/"username": Chrome would otherwise treat email + password as a
+        // login form and prefill the signed-in admin's saved credentials.
+        {
+          key: "email",
+          label: "Login email",
+          type: "email",
+          required: true,
+          autoComplete: "off",
+        },
         {
           key: "password",
           label: "Password",
           type: "password",
-          placeholder: "Leave blank to keep current password",
+          placeholder: "",
         },
       ]}
       columns={[

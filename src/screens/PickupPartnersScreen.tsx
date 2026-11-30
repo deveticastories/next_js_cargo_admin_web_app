@@ -2,6 +2,7 @@
 
 import { useCargoData } from "@/components/providers/CargoDataProvider";
 import { MasterView } from "@/components/shared/MasterView";
+import { sanitizeName, sanitizePhone, validateName, validatePhone } from "@/utils/validation";
 
 /** Third-party partners who collect bundles from senders. */
 export function PickupPartnersScreen() {
@@ -12,8 +13,15 @@ export function PickupPartnersScreen() {
       title="Pickup partners"
       desc="Third-party collection partners"
       fields={[
-        { key: "name", label: "Name", required: true },
-        { key: "whatsapp", label: "WhatsApp number", required: true },
+        { key: "name", label: "Name", required: true, validate: validateName, sanitize: sanitizeName },
+        {
+          key: "whatsapp",
+          label: "WhatsApp number",
+          required: true,
+          placeholder: "",
+          validate: validatePhone,
+          sanitize: sanitizePhone,
+        },
       ]}
       columns={[
         { key: "name", label: "Name" },

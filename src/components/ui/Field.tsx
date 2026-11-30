@@ -41,7 +41,7 @@ export function Field({ field, value, onChange, error }: FieldProps) {
   const commonProps = {
     value: stringValue,
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
-      onChange(field.key, e.target.value),
+      onChange(field.key, field.sanitize ? field.sanitize(e.target.value) : e.target.value),
     disabled: field.disabled,
   };
 
@@ -53,7 +53,7 @@ export function Field({ field, value, onChange, error }: FieldProps) {
       </label>
       {field.type === "select" ? (
         <select {...commonProps}>
-          <option value="">Choose {field.label.toLowerCase()}</option>
+          <option value="">{field.placeholder || `Choose ${field.label.toLowerCase()}`}</option>
           {(field.options ?? []).map((option) => (
             <option key={option} value={option}>
               {field.optionLabels?.[option] ?? option}
@@ -63,7 +63,12 @@ export function Field({ field, value, onChange, error }: FieldProps) {
       ) : field.type === "textarea" ? (
         <textarea rows={3} {...commonProps} />
       ) : (
-        <input type={field.type ?? "text"} placeholder={field.placeholder} {...commonProps} />
+        <input
+          type={field.type ?? "text"}
+          placeholder={field.placeholder}
+          autoComplete={field.autoComplete ?? (field.type === "password" ? "new-password" : undefined)}
+          {...commonProps}
+        />
       )}
       {error && <div className="cc-error">{error}</div>}
     </div>

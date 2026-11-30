@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useCargoData } from "@/components/providers/CargoDataProvider";
 import { MasterView } from "@/components/shared/MasterView";
+import { sanitizeName, validateName } from "@/utils/validation";
 
 /**
  * Units of measure (e.g. Kilogram, Piece) picked on packing-list product lines. Lets the packing list's Unit search
@@ -12,13 +13,15 @@ export function UnitScreen() {
   const { units } = useCargoData();
   const searchParams = useSearchParams();
   const autoOpenNew = searchParams.get("new") === "1";
-  const prefillName = searchParams.get("name") ?? "";
+  const prefillName = sanitizeName(searchParams.get("name") ?? "");
 
   return (
     <MasterView
       title="Unit"
       desc="Units of measure used on packing-list product lines"
-      fields={[{ key: "name", label: "Name", required: true }]}
+      fields={[
+        { key: "name", label: "Name", required: true, unique: true, validate: validateName, sanitize: sanitizeName },
+      ]}
       columns={[{ key: "name", label: "Name" }]}
       collection={units}
       autoOpenNew={autoOpenNew}
