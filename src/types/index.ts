@@ -133,6 +133,20 @@ export interface PickupAssign extends BaseRecord {
   collectedBundle: number;
 }
 
+/** A delivery partner + LR number assigned to deliver one booking abroad. Mirrors cargo-backend's `DeliveryAssign`. */
+export interface DeliveryAssign extends BaseRecord {
+  /** The booking's display code (e.g. "BKG-0007") — picked by code, resolved to its id on save. */
+  booking: string;
+  /** The booking's Mongo id, for joining to the Bookings list (sender / receiver). */
+  bookingRef: string;
+  /** Delivery partner name. */
+  deliveryPartner: string;
+  lrNumber: string;
+  /** ISO date string. */
+  expectedDeliveryDate: string;
+  amount: number;
+}
+
 export interface Booking extends BaseRecord {
   sender: string;
   receiver: string;
@@ -274,6 +288,9 @@ export interface ReceiptEntry {
 }
 
 /** One petty-cash fund entry. Balance carries forward automatically. */
+/** Who a petty cash fund entry was given to — cargo-backend's `CreditNote.assigned`. */
+export type CreditNoteAssigned = "Our Pickup Boy" | "Other";
+
 export interface CreditNoteEntry {
   id: string;
   code: string;
@@ -281,6 +298,7 @@ export interface CreditNoteEntry {
   date: string;
   amount: number;
   description?: string;
+  assigned: CreditNoteAssigned;
 }
 
 /** One row of a booking's packing list (ready-to-ship / repacking). */

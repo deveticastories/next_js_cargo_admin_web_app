@@ -18,6 +18,7 @@ import { SearchBar } from "@/components/ui/SearchBar";
 import { ApiError } from "@/utils/apiClient";
 import { computeBundleMarkIds, flattenPackage, getAllPackages, packageBookingId, type PackageDoc } from "@/services/PackageServices";
 import { updateStuffStatus } from "@/services/BookingServices";
+import { BundleBarcode, BundleBarcodeList } from "@/components/shared/BundleScan";
 import { downloadText, fmtDate, money } from "@/utils/format";
 import { downloadTablePdf, pdfMoney, type PartyDetails } from "@/utils/pdf";
 import { colors } from "@/utils/colors";
@@ -71,6 +72,9 @@ export function StuffingScreen() {
       .map((b) => (b._id ? bundleMarkIds.get(b._id) : undefined))
       .filter(Boolean)
       .join(", ");
+  // The booking's saved bundle numbers, in order — what the "Barcodes" columns draw.
+  const bundleNumbersFor = (bookingId: string): number[] =>
+    (packageByBooking.get(bookingId)?.bundles ?? []).map((b) => b.bundleNo).sort((x, y) => x - y);
 
   const eligible = bookings.items.filter((b) => b.sentToStuffing && !b.stuffed);
   // Already-stuffed containers aren't offered again — same rule as the Containers table's "Stuffed" badge.
@@ -119,6 +123,7 @@ export function StuffingScreen() {
       receiver: receiverDetails(booking),
       bundles: booking ? booking.actualBundle || booking.bundleCount : 0,
       bundleMarks: bundleMarksFor(bookingId),
+      bundleNumbers: bundleNumbersFor(bookingId),
       receivableAmount: invoice ? Number(invoice.amount || 0) : undefined,
       deliveryPartnerAmount: invoice ? Number(invoice.deliveryCharge || 0) : undefined,
       paymentStatus,
@@ -149,6 +154,7 @@ export function StuffingScreen() {
       receiverContact: receiverRec?.whatsapp || "—",
       bundles: summary.bundles,
       bundleMarks: summary.bundleMarks,
+      bundleNumbers: summary.bundleNumbers,
       pickupCharge: Number(booking.pickupCharge || 0),
       brandHandlingCharge: Number(booking.brandHandlingCharge || 0),
       bundleHandlingCharge: Number(booking.bundleHandlingCharge || 0),
@@ -172,6 +178,7 @@ export function StuffingScreen() {
       slNo: i + 1,
       bookingCode: booking.code,
       bundle: `Bundle ${row.bundleNumber}${row.bundleMarkId ? ` (mark ${row.bundleMarkId})` : ""}`,
+      bundleNumber: row.bundleNumber,
       product: row.product || "—",
       qty: row.qty || "—",
       fabric: row.fabric || "—",
@@ -653,6 +660,8 @@ interface BookingSummaryRowData {
   receiver: PartyDetails;
   bundles: number;
   bundleMarks: string;
+  /** Saved bundle numbers, for the "Barcodes" column (`bundleMarks` stays for the PDFs). */
+  bundleNumbers: number[];
   receivableAmount?: number;
   deliveryPartnerAmount?: number;
   paymentStatus: string;
@@ -683,7 +692,7 @@ function BookingSummaryTable({
         { key: "sender", label: "Sender details", render: (r) => <PartyCell party={r.sender} /> },
         { key: "receiver", label: "Receiver details", render: (r) => <PartyCell party={r.receiver} /> },
         { key: "bundles", label: "No. of bundles" },
-        { key: "bundleMarks", label: "Bundle mark", render: (r) => r.bundleMarks || "—" },
+        { key: "barcodes", label: "Barcodes", render: (r) => <BundleBarcodeList bookingCode={r.bookingCode} bundleNumbers={r.bundleNumbers} /> },
         { key: "receivableAmount", label: "Total receivable amount", render: (r) => (r.receivableAmount === undefined ? "—" : money(r.receivableAmount)) },
         { key: "deliveryPartnerAmount", label: "Delivery partner amount", render: (r) => (r.deliveryPartnerAmount === undefined ? "—" : money(r.deliveryPartnerAmount)) },
         { key: "paymentStatus", label: "Payment status", render: (r) => <Badge value={r.paymentStatus} /> },
@@ -705,6 +714,8 @@ interface BookingChargeRowData {
   receiverContact: string;
   bundles: number;
   bundleMarks: string;
+  /** Saved bundle numbers, for the "Barcodes" column (`bundleMarks` stays for the PDFs). */
+  bundleNumbers: number[];
   pickupCharge: number;
   brandHandlingCharge: number;
   bundleHandlingCharge: number;
@@ -737,7 +748,7 @@ function BookingChargesTable({
         { key: "receiverName", label: "Receiver name" },
         { key: "receiverContact", label: "Receiver contact no." },
         { key: "bundles", label: "Number of bundles", render: renderBundles },
-        { key: "bundleMarks", label: "Bundle mark", render: (r) => r.bundleMarks || "—" },
+        { key: "barcodes", label: "Barcodes", render: (r) => <BundleBarcodeList bookingCode={r.bookingCode} bundleNumbers={r.bundleNumbers} /> },
         { key: "pickupCharge", label: "Pickup charge", render: (r) => money(r.pickupCharge) },
         { key: "brandHandlingCharge", label: "Brand handling charge", render: (r) => money(r.brandHandlingCharge) },
         { key: "bundleHandlingCharge", label: "Bundle handling charge", render: (r) => money(r.bundleHandlingCharge) },
@@ -758,6 +769,7 @@ interface BundleItemRowData {
   slNo: number;
   bookingCode: string;
   bundle: string;
+  bundleNumber: number;
   product: string;
   qty: string;
   fabric: string;
@@ -774,7 +786,16 @@ function BundleItemsTable({ rows }: { rows: BundleItemRowData[] }) {
       columns={[
         { key: "slNo", label: "Sl no." },
         { key: "bookingCode", label: "Booking ID" },
-        { key: "bundle", label: "Bundles" },
+        {
+          key: "bundle",
+          label: "Bundles",
+          render: (r) => (
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              Bundle {r.bundleNumber}
+              <BundleBarcode bookingCode={r.bookingCode} bundleNumber={r.bundleNumber} />
+            </div>
+          ),
+        },
         { key: "product", label: "Products" },
         { key: "qty", label: "Qty" },
         { key: "fabric", label: "Fabrics" },

@@ -9,7 +9,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRightLeft, Download, PackageOpen } from "lucide-react";
+import { ArrowRightLeft, Download } from "lucide-react";
 import { useCargoData } from "@/components/providers/CargoDataProvider";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -17,6 +17,7 @@ import { DataTable } from "@/components/ui/DataTable";
 import { SkeletonTable } from "@/components/ui/Skeleton";
 import { ApiError } from "@/utils/apiClient";
 import { computeBundleMarkIds, getAllPackages, nameOf, packageBookingId, type PackageBundleDoc } from "@/services/PackageServices";
+import { BundleBarcodeList } from "@/components/shared/BundleScan";
 import { updateStuffStatus } from "@/services/BookingServices";
 import { fmtDate, todayISO } from "@/utils/format";
 import { downloadTablePdf } from "@/utils/pdf";
@@ -27,7 +28,6 @@ export function ReadyToStuffScreen() {
   const [selected, setSelected] = useState<string[]>([]);
   const [moving, setMoving] = useState(false);
   const [downloading, setDownloading] = useState(false);
-  const [downloadingPackingList, setDownloadingPackingList] = useState(false);
   // Every saved bundle (with its mark ID) per booking id, in bundle order — the container packing list's source.
   const [bundlesByBooking, setBundlesByBooking] = useState<Map<string, { bundle: PackageBundleDoc; markId?: number }[]>>(new Map());
   const [error, setError] = useState("");
@@ -136,23 +136,24 @@ export function ReadyToStuffScreen() {
 
   /**
    * "Container packing list" — every saved bundle of the ticked bookings, one row per product
-   * line. Bundle-level details (mark ID, booking, bundle no, net/gross weight) print on each
+   * line. Bundle-level details (bundle mark — a 1, 2, 3, … series per download — and net/gross weight) print on each
    * bundle's first row only, so the rows underneath read as that bundle's contents.
    */
-  const downloadContainerPackingList = async () => {
+  const downloadContainerPackingList = async (): Promise<boolean> => {
     const picked = rows.filter((b) => selectedIds.includes(b.id));
-    if (!picked.length) return;
-    setDownloadingPackingList(true);
+    if (!picked.length) return false;
     try {
       // Every bundle of the ticked bookings in bundle-mark order, one row per product line; the
       // mark and weights belong to the bundle, so they print on its first line only (as in the app).
+      // The Bundle Mark column is numbered afresh for each download (1, 2, 3, …) in that order,
+      // rather than printing the global mark IDs.
       const bundles = picked
         .flatMap((b) => bundlesByBooking.get(b.id) ?? [])
         .sort((x, y) => (x.markId ?? 0) - (y.markId ?? 0));
       let totalQty = 0;
       let totalNet = 0;
       let totalGross = 0;
-      const body = bundles.flatMap(({ bundle, markId }, n) => {
+      const body = bundles.flatMap(({ bundle }, n) => {
         totalNet += Number(bundle.netWeight || 0);
         totalGross += Number(bundle.grossWeight || 0);
         const lines = bundle.products.length ? bundle.products : [undefined];
@@ -161,7 +162,7 @@ export function ReadyToStuffScreen() {
           const first = index === 0;
           return [
             first ? String(n + 1) : "",
-            first ? (markId ? String(markId) : "-") : "",
+            first ? String(n + 1) : "",
             (line && nameOf(line.product, products.items)) || "-",
             line?.quantity ? String(line.quantity) : "-",
             (line && nameOf(line.unit, units.items)) || "-",
@@ -182,18 +183,26 @@ export function ReadyToStuffScreen() {
         body,
         foot: ["", "", "Total", String(totalQty), "", "", kg(Math.round(totalNet * 100) / 100), kg(Math.round(totalGross * 100) / 100)],
       });
+      return true;
     } catch {
-      alert("Failed to generate the container packing list PDF.");
-    } finally {
-      setDownloadingPackingList(false);
+      return false;
     }
   };
 
+  /**
+   * "Go to stuffing" — downloads the ticked bookings' container packing list first (while they're
+   * still on this list), then moves them on. If the PDF fails, nothing is moved, so the packing
+   * list is never lost.
+   */
   const goToStuffing = async () => {
     if (selectedIds.length === 0) return;
     setMoving(true);
     setError("");
     try {
+      if (!(await downloadContainerPackingList())) {
+        setError("Couldn't generate the container packing list PDF, so nothing was moved to stuffing — please try again.");
+        return;
+      }
       const failed: string[] = [];
       await Promise.all(
         selectedIds.map(async (id) => {
@@ -237,19 +246,11 @@ export function ReadyToStuffScreen() {
           {!downloading && <Download size={15} />} Download PDF{selectedIds.length ? ` (${selectedIds.length})` : ""}
         </Button>
         <Button
-          onClick={downloadContainerPackingList}
-          loading={downloadingPackingList}
-          disabled={!selectedIds.length}
-          title={selectedIds.length ? "Every bundle of the selected bookings, with mark IDs, products and weights" : "Select at least one booking first"}
-        >
-          {!downloadingPackingList && <PackageOpen size={15} />} Container packing list{selectedIds.length ? ` (${selectedIds.length})` : ""}
-        </Button>
-        <Button
           variant="primary"
           onClick={goToStuffing}
           loading={moving}
           disabled={selectedIds.length === 0}
-          title={selectedIds.length === 0 ? "Select at least one booking first" : undefined}
+          title={selectedIds.length === 0 ? "Select at least one booking first" : "Downloads the container packing list, then moves the selected bookings to stuffing"}
         >
           {!moving && <ArrowRightLeft size={15} />} Go to stuffing{selectedIds.length ? ` (${selectedIds.length})` : ""}
         </Button>
@@ -272,9 +273,11 @@ export function ReadyToStuffScreen() {
             { key: "receiver", label: "Receiver" },
             { key: "bundles", label: "Bundles", render: (r) => r.actualBundle || r.bundleCount },
             {
-              key: "bundleMarkIds",
-              label: "Bundle mark IDs",
-              render: (r) => markIdsByBooking.get(r.id)?.join(", ") || "—",
+              key: "barcodes",
+              label: "Barcodes",
+              render: (r) => (
+                <BundleBarcodeList bookingCode={r.code} bundleNumbers={[...(packedByBooking.get(r.id) ?? [])].sort((x, y) => x - y)} />
+              ),
             },
             { key: "units", label: "Units", render: (r) => unitsOf(r.id).join(", ") || "—" },
             { key: "date", label: "Date", render: (r) => fmtDate(r.date) },

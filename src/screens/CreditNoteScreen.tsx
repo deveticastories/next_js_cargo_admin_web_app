@@ -11,7 +11,9 @@ import { Field } from "@/components/ui/Field";
 import { SkeletonTable } from "@/components/ui/Skeleton";
 import { ApiError } from "@/utils/apiClient";
 import { fmtDate, money } from "@/utils/format";
-import type { CreditNoteEntry } from "@/types";
+import type { CreditNoteAssigned, CreditNoteEntry } from "@/types";
+
+const ASSIGNED_OPTIONS: CreditNoteAssigned[] = ["Our Pickup Boy", "Other"];
 
 /**
  * Petty cash fund — every entry adds to a balance that carries forward automatically.
@@ -20,7 +22,7 @@ import type { CreditNoteEntry } from "@/types";
 export function CreditNoteScreen() {
   const { creditNotes, dailyExpenses } = useCargoData();
   const [modalRow, setModalRow] = useState<string | "new" | null>(null);
-  const [form, setForm] = useState<{ amount?: string; description?: string }>({});
+  const [form, setForm] = useState<{ amount?: string; description?: string; assigned?: CreditNoteAssigned | "" }>({});
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -29,12 +31,12 @@ export function CreditNoteScreen() {
   const remainingBalance = balance - totalExpenses;
 
   const openNew = () => {
-    setForm({});
+    setForm({ assigned: "" });
     setModalRow("new");
     setError("");
   };
   const openEdit = (row: CreditNoteEntry) => {
-    setForm({ amount: String(row.amount), description: row.description ?? "" });
+    setForm({ amount: String(row.amount), description: row.description ?? "", assigned: row.assigned });
     setModalRow(row.id);
     setError("");
   };
@@ -44,9 +46,13 @@ export function CreditNoteScreen() {
       setError("Enter an amount.");
       return;
     }
+    if (!form.assigned) {
+      setError("Choose who the fund is assigned to.");
+      return;
+    }
     setSaving(true);
     try {
-      const payload = { amount: form.amount, description: form.description || "" };
+      const payload = { amount: form.amount, description: form.description || "", assigned: form.assigned };
       if (modalRow === "new") await creditNotes.create(payload);
       else await creditNotes.update(modalRow as string, payload);
       setModalRow(null);
@@ -88,12 +94,13 @@ export function CreditNoteScreen() {
           </Button>
         </div>
         {creditNotes.loading ? (
-          <SkeletonTable columns={3} />
+          <SkeletonTable columns={4} />
         ) : (
           <DataTable
             columns={[
               { key: "date", label: "Date", render: (r) => fmtDate(r.date) },
               { key: "amount", label: "Amount", render: (r) => money(r.amount) },
+              { key: "assigned", label: "Assigned to" },
               { key: "description", label: "Description" },
             ]}
             rows={creditNotes.items}
@@ -112,6 +119,11 @@ export function CreditNoteScreen() {
           submitting={saving}
         >
           <Field field={{ key: "amount", label: "Amount", type: "number" }} value={form.amount} onChange={(_, v) => setForm({ ...form, amount: v })} />
+          <Field
+            field={{ key: "assigned", label: "Assigned to", type: "select", options: ASSIGNED_OPTIONS, placeholder: "Choose who it's assigned to", required: true }}
+            value={form.assigned}
+            onChange={(_, v) => setForm({ ...form, assigned: v as CreditNoteAssigned })}
+          />
           <Field field={{ key: "description", label: "Description", type: "textarea" }} value={form.description} onChange={(_, v) => setForm({ ...form, description: v })} />
           {error && <div className="cc-error">{error}</div>}
         </Modal>

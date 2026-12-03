@@ -19,6 +19,7 @@ const LABELS: Record<keyof CargoData, string> = {
   pickupPartners: "pickup partners",
   pricing: "pricing",
   pickupAssigns: "pickup assignments",
+  deliveryAssigns: "delivery assignments",
   bookings: "bookings",
   preBookings: "pre-bookings",
   containers: "containers",

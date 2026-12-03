@@ -26,6 +26,7 @@ import type {
   Unit,
   Invoice,
   PickupAssign,
+  DeliveryAssign,
   PickupPartner,
   PreBooking,
   PricingRoute,
@@ -51,6 +52,7 @@ import { DeliveryPartnerServices } from "@/services/DeliveryPartnerServices";
 import { PickupPartnerServices } from "@/services/PickupPartnerServices";
 import { PricingServices } from "@/services/PricingServices";
 import { PickupAssignServices } from "@/services/PickupAssignServices";
+import { DeliveryAssignServices } from "@/services/DeliveryAssignServices";
 import { PreBookingServices } from "@/services/PreBookingServices";
 import { ContainerServices } from "@/services/ContainerServices";
 import { BookingServices } from "@/services/BookingServices";
@@ -75,6 +77,7 @@ export interface CargoData {
   pickupPartners: ApiCollection<PickupPartner>;
   pricing: ApiCollection<PricingRoute>;
   pickupAssigns: ApiCollection<PickupAssign>;
+  deliveryAssigns: ApiCollection<DeliveryAssign>;
   bookings: ApiCollection<Booking>;
   preBookings: ApiCollection<PreBooking>;
   containers: ApiCollection<Container>;
@@ -103,6 +106,7 @@ const STORES: { [K in keyof CargoData]: CollectionStore<ItemOf<CargoData[K]>> } 
   pickupPartners: createCollectionStore(PickupPartnerServices, { persistKey: "pickupPartners" }),
   pricing: createCollectionStore(PricingServices, { persistKey: "pricing" }),
   pickupAssigns: createCollectionStore(PickupAssignServices, { persistKey: "pickupAssigns" }),
+  deliveryAssigns: createCollectionStore(DeliveryAssignServices, { persistKey: "deliveryAssigns" }),
   preBookings: createCollectionStore(PreBookingServices, { persistKey: "preBookings" }),
   containers: createCollectionStore(ContainerServices, { persistKey: "containers" }),
   bookings: createCollectionStore(BookingServices, { persistKey: "bookings" }),

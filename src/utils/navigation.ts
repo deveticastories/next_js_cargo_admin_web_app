@@ -11,7 +11,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   LayoutDashboard, Users, UsersRound, Warehouse, Globe, Truck, Bike, Tags,
   ClipboardList, CalendarPlus, PackagePlus, PackageCheck, Boxes, Ship, ArrowRightLeft, PackageOpen,
-  FileText, Wallet, Receipt, ReceiptText, BarChart3, Package2, Shirt, Ruler,
+  FileText, Wallet, Send, Receipt, ReceiptText, BarChart3, Package2, Shirt, Ruler,
 } from "lucide-react";
 
 export interface NavItem {
@@ -53,6 +53,7 @@ export const NAV: NavGroup[] = [
       { href: "/admin/containers", label: "Containers", icon: Ship },
       { href: "/admin/ready-to-stuff", label: "Ready to stuff", icon: PackageOpen },
       { href: "/admin/stuffing", label: "Stuffing", icon: ArrowRightLeft },
+      { href: "/admin/delivery-assign", label: "Delivery assign", icon: Send },
     ],
   },
   {
@@ -97,6 +98,7 @@ export const PAGE_TITLES: Record<string, [string, string]> = {
   "/admin/containers": ["Container management", "Track containers moving between Kochi and the UAE"],
   "/admin/ready-to-stuff": ["Ready to stuff", "Ready-to-ship bookings waiting to be loaded into a container"],
   "/admin/stuffing": ["Stuffing", "Load ready-to-ship bookings into a container"],
+  "/admin/delivery-assign": ["Delivery assign", "Assign a delivery partner and LR number to a stuffed booking going outside the UAE"],
   "/admin/invoicing": ["Invoicing", "Generate invoices and delivery notes"],
   "/admin/credit-note": ["Credit note", "Petty cash fund, carried forward month to month"],
   "/admin/expenses": ["Daily expense", "Log day-to-day operational spends"],

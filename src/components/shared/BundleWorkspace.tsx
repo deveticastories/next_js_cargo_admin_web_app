@@ -25,8 +25,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Copy, Download, Plus, Save, Undo2, X } from "lucide-react";
-import type { Booking, BundleLineItem } from "@/types";
+import { CheckCircle2, Copy, Download, Plus, Printer, Save, Undo2, X } from "lucide-react";
+import type { Booking, BundleLineItem, ColumnConfig } from "@/types";
 import type { ApiCollection } from "@/utils/useApiCollection";
 import { ApiError } from "@/utils/apiClient";
 import { computeBundleMarkIds, flattenPackage, getAllPackages, getPackageByBooking, nameOf, packageBookingId, upsertBundle } from "@/services/PackageServices";
@@ -41,6 +41,9 @@ import { Field } from "@/components/ui/Field";
 import { SkeletonTable } from "@/components/ui/Skeleton";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { BookingRoute } from "@/components/ui/BookingRoute";
+import { DetailsBarcode, printBarcodeLabel } from "@/components/ui/Barcode";
+import { BundleBarcode, buildBundleDetails, bundleLabelLines, useBundleScan } from "@/components/shared/BundleScan";
+import { bundleBarcodeValue } from "@/utils/bundleBarcode";
 
 /** One flattened row of a ready-to-ship packing-list table (both "Added items" and "Saved packing lists"). */
 interface SavedItemRow extends BundleLineItem {
@@ -53,10 +56,11 @@ interface SavedItemRow extends BundleLineItem {
   repackedBy?: string;
 }
 
-const SAVED_ITEM_COLUMNS: { key: keyof SavedItemRow; label: string }[] = [
+// The bundle's barcode (`<Booking ID>_<bundle no.>`) stands in for its mark ID — click it for the bundle's details.
+const SAVED_ITEM_COLUMNS: ColumnConfig<SavedItemRow>[] = [
   { key: "bookingCode", label: "Booking ID" },
   { key: "bundleNumber", label: "Bundle" },
-  { key: "bundleMarkId", label: "Bundle mark ID" },
+  { key: "barcode", label: "Barcode", render: (r) => <BundleBarcode bookingCode={r.bookingCode} bundleNumber={r.bundleNumber} /> },
   { key: "product", label: "Product name" },
   { key: "qty", label: "Qty" },
   { key: "unit", label: "Unit" },
@@ -70,7 +74,7 @@ const SAVED_ITEM_COLUMNS: { key: keyof SavedItemRow; label: string }[] = [
 const SHOW_SAVED_BUNDLE_LIST = false;
 
 /** Repacking's tables add a "Repacked by" column after the shared ones. */
-const REPACK_ITEM_COLUMNS: { key: keyof SavedItemRow; label: string }[] = [
+const REPACK_ITEM_COLUMNS: ColumnConfig<SavedItemRow>[] = [
   ...SAVED_ITEM_COLUMNS,
   { key: "repackedBy", label: "Repacked by" },
 ];
@@ -134,6 +138,7 @@ const bookingLabel = (b?: Booking) => (b ? `${b.code} — ${b.sender} → ${b.re
 export function BundleWorkspace({ mode, bookings }: BundleWorkspaceProps) {
   const { senders, receivers, products, units, fabrics } = useCargoData();
   const router = useRouter();
+  const { openBundle } = useBundleScan();
   // Product / Unit / Fabric pick from their master lists; the search's "Add new" row deep-links into
   // that master screen's "add new" form, prefilled with whatever was typed. Inactive units aren't offered.
   const LINE_MASTERS: Partial<Record<keyof BundleLineItem, { options: string[]; href: string; createLabel: string }>> = {
@@ -188,7 +193,7 @@ export function BundleWorkspace({ mode, bookings }: BundleWorkspaceProps) {
   const [error, setError] = useState("");
   const [savedMessage, setSavedMessage] = useState("");
   // The bundle Save just wrote to the database (both modes) — shown in a popup with its
-  // mark ID so the employee can write that number on the physical bundle.
+  // barcode so the employee can print it and stick it on the physical bundle.
   const [markIdPopup, setMarkIdPopup] = useState<{ bundleNumber: number; bundleMarkId?: number; items: BundleLineItem[] } | null>(null);
   // Bundle numbers (per booking code) saved from the Ready to ship screen — what the Bundle dropdown locks.
   const [readySavedBundles, setReadySavedBundles] = useState<Map<string, Set<number>>>(new Map());
@@ -476,7 +481,7 @@ export function BundleWorkspace({ mode, bookings }: BundleWorkspaceProps) {
       );
       setMarkIdPopup({ bundleNumber, bundleMarkId, items: lines });
       setConfirmed(false);
-      setSavedMessage(`Saved Bundle ${bundle}${bundleMarkId ? ` (bundle mark ID ${bundleMarkId})` : ""} — click Confirm once every bundle is done.`);
+      setSavedMessage(`Saved Bundle ${bundle} (barcode ${bundleBarcodeValue(booking?.code ?? "", bundleNumber)}) — click Confirm once every bundle is done.`);
       setLines([emptyLine()]);
       // Hide the Packing list fields — that bundle is done. "Create Bundle"
       // (below) brings them back, blank, for the next one.
@@ -506,7 +511,7 @@ export function BundleWorkspace({ mode, bookings }: BundleWorkspaceProps) {
     try {
       const saved = await persistLines();
       setSavedMessage(
-        `Saved ${filledCount} item${filledCount === 1 ? "" : "s"} for Bundle ${bundle}${saved.bundleMarkId ? ` (bundle mark ID ${saved.bundleMarkId})` : ""}.`
+        `Saved ${filledCount} item${filledCount === 1 ? "" : "s"} for Bundle ${bundle} (barcode ${bundleBarcodeValue(booking?.code ?? "", Number(bundle))}).`
       );
       // Add this bundle's items to "Added items" (replacing any earlier Save of the same bundle).
       const bundleNumber = Number(bundle);
@@ -756,6 +761,22 @@ export function BundleWorkspace({ mode, bookings }: BundleWorkspaceProps) {
   };
 
   const selectedBooking = bookings.items.find((b) => b.id === bookingId);
+  // The just-saved bundle's full details — what the popup's barcode (and printed label) holds.
+  const popupDetails =
+    markIdPopup && booking
+      ? buildBundleDetails(
+          booking,
+          markIdPopup.bundleNumber,
+          {
+            bundleMarkId: markIdPopup.bundleMarkId,
+            netWeight: markIdPopup.items[0]?.netWeight,
+            grossWeight: markIdPopup.items[0]?.grossWeight,
+            items: markIdPopup.items,
+          },
+          senders.items,
+          receivers.items
+        )
+      : null;
 
   return (
     <>
@@ -1069,17 +1090,25 @@ export function BundleWorkspace({ mode, bookings }: BundleWorkspaceProps) {
               </Button>
             </div>
             <div className="cc-modal-body">
-              <div style={{ textAlign: "center", padding: "12px 0 16px", marginBottom: 14, borderRadius: 10, background: colors.successBg }}>
-                <div className="cc-mini-label" style={{ marginBottom: 4 }}>Bundle mark ID — write this on the bundle</div>
-                <div style={{ fontSize: 44, fontWeight: 800, lineHeight: 1.1, color: colors.success }}>{markIdPopup.bundleMarkId ?? "—"}</div>
+              <div style={{ textAlign: "center", padding: "12px 12px 16px", borderRadius: 10, background: colors.successBg }}>
+                <div className="cc-mini-label" style={{ marginBottom: 8 }}>Barcode — print this and stick it on the bundle</div>
+                {popupDetails && (
+                  <div className="cc-label-codes" style={{ marginBottom: 8 }}>
+                    <DetailsBarcode details={popupDetails} />
+                  </div>
+                )}
+                <div style={{ fontWeight: 700, letterSpacing: "0.04em", marginBottom: 2 }}>
+                  {bundleBarcodeValue(booking?.code ?? "", markIdPopup.bundleNumber)}
+                </div>
                 <div className="cc-panel-desc">
                   {booking?.code} · Bundle {markIdPopup.bundleNumber}
+                  {markIdPopup.bundleMarkId ? ` · Mark ID ${markIdPopup.bundleMarkId}` : ""}
                   {markIdPopup.items[0]?.netWeight ? ` · Net ${markIdPopup.items[0].netWeight} kg` : ""}
                   {markIdPopup.items[0]?.grossWeight ? ` · Gross ${markIdPopup.items[0].grossWeight} kg` : ""}
                 </div>
               </div>
               <div className="cc-mini-label">Items</div>
-              <table className="cc-table" style={{ width: "100%", marginBottom: 14 }}>
+              <table className="cc-table" style={{ width: "100%" }}>
                 <thead>
                   <tr>
                     <th>Product</th>
@@ -1105,18 +1134,40 @@ export function BundleWorkspace({ mode, bookings }: BundleWorkspaceProps) {
               </table>
               {savedBundleMarks.length > 1 && (
                 <>
-                  <div className="cc-mini-label">All bundles saved for {booking?.code}</div>
+                  <div className="cc-mini-label">All bundles saved for {booking?.code} — click one for its details</div>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                     {savedBundleMarks.map((b) => (
-                      <span key={b.bundleNumber} className="cc-badge" style={{ background: colors.successBg, color: colors.success }}>
-                        Bundle {b.bundleNumber} → Mark ID {b.bundleMarkId ?? "—"}
-                      </span>
+                      <button
+                        key={b.bundleNumber}
+                        type="button"
+                        className="cc-badge"
+                        style={{ background: colors.successBg, color: colors.success, border: "none", cursor: "pointer" }}
+                        onClick={() => {
+                          setMarkIdPopup(null);
+                          openBundle(bundleBarcodeValue(booking?.code ?? "", b.bundleNumber));
+                        }}
+                      >
+                        Bundle {b.bundleNumber} → {bundleBarcodeValue(booking?.code ?? "", b.bundleNumber)}
+                      </button>
                     ))}
                   </div>
                 </>
               )}
             </div>
             <div className="cc-modal-foot">
+              {booking && (
+                <Button
+                  onClick={() =>
+                    printBarcodeLabel(
+                      bundleBarcodeValue(booking.code, markIdPopup.bundleNumber),
+                      bundleLabelLines(booking, markIdPopup.bundleNumber, markIdPopup.items[0] ?? {}),
+                      popupDetails ?? undefined
+                    )
+                  }
+                >
+                  <Printer size={15} /> Print label
+                </Button>
+              )}
               <Button variant="primary" onClick={() => setMarkIdPopup(null)}>
                 Done
               </Button>

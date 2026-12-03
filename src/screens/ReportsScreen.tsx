@@ -16,6 +16,7 @@ import { StatCard } from "@/components/ui/StatCard";
 import { SkeletonTable } from "@/components/ui/Skeleton";
 import { Place, usePlaceColor } from "@/components/ui/Place";
 import { computeBundleMarkIds, getAllPackages, packageBookingId, type PackageDoc } from "@/services/PackageServices";
+import { BundleBarcodeList } from "@/components/shared/BundleScan";
 import { fmtDate, money } from "@/utils/format";
 import { downloadFramedTablePdf, type PdfCell } from "@/utils/pdf";
 import type { Booking } from "@/types";
@@ -97,6 +98,11 @@ export function ReportsScreen() {
         .map((b) => (b._id ? markIds.get(b._id) : undefined))
         .filter(Boolean)
         .join(", ");
+  }, [packages]);
+  // Saved bundle numbers per booking, in order — the "Barcodes" column.
+  const bundleNumbersFor = useMemo(() => {
+    const byBooking = new Map(packages.map((p) => [packageBookingId(p), p]));
+    return (bookingId: string) => (byBooking.get(bookingId)?.bundles ?? []).map((b) => b.bundleNo).sort((a, b) => a - b);
   }, [packages]);
 
   // The container each stuffed booking went into.
@@ -342,7 +348,7 @@ export function ReportsScreen() {
                         <th>Location</th>
                         <th>Country</th>
                         <th>Contact</th>
-                        <th>Bundle mark</th>
+                        <th>Barcodes</th>
                         <th>Bundles</th>
                         <th>Delivery partner</th>
                         <th>Delivery partner payable</th>
@@ -358,7 +364,9 @@ export function ReportsScreen() {
                             <td>{r.receiver.location ? <Place location={r.receiver.location} /> : "Location not set"}</td>
                             <td>{r.receiver.country ? <Place country={r.receiver.country} /> : "Country not set"}</td>
                             <td>{r.receiver.contact || "No contact number"}</td>
-                            <td>{r.bundleMarks || "—"}</td>
+                            <td>
+                              <BundleBarcodeList bookingCode={r.booking.code} bundleNumbers={bundleNumbersFor(r.booking.id)} />
+                            </td>
                             <td>{r.bundles}</td>
                             <td>{r.partner || "—"}</td>
                             <td>{r.invoiced ? money(r.payable) : "Not invoiced"}</td>

@@ -6,6 +6,7 @@ import "@/app/admin/admin.css";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Topbar } from "@/components/layout/Topbar";
 import { DataStatusBanner } from "@/components/shared/DataStatusBanner";
+import { BundleScanProvider } from "@/components/shared/BundleScan";
 import { getCurrentUser } from "@/services/AuthenticationServices";
 import { PAGE_TITLES } from "@/utils/navigation";
 import { useSessionExpiry } from "@/utils/useSessionExpiry";
@@ -33,6 +34,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="cc-root">
+      <BundleScanProvider>
       <Sidebar open={sidebarOpen} onNavigate={() => setSidebarOpen(false)} email={email} />
       <div className="cc-main">
         <Topbar onOpenMenu={() => setSidebarOpen(true)} />
@@ -49,6 +51,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {children}
         </div>
       </div>
+      </BundleScanProvider>
     </div>
   );
 }

@@ -640,7 +640,81 @@ table.cc-table tr.cc-table-expanded:hover > td {
   border-top: 1px solid var(--border);
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 10px;
+}
+.cc-modal-wide {
+  max-width: 720px;
+}
+
+/* Bundle barcodes — see components/shared/BundleScan.tsx. Bars stay black on white in every theme. */
+.cc-scan-barcode {
+  display: flex;
+  justify-content: center;
+  padding: 10px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.cc-scan-facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.cc-scan-fact,
+.cc-scan-party {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 13px;
+}
+.cc-scan-fact span,
+.cc-scan-party span {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+.cc-scan-fact b,
+.cc-scan-party b {
+  font-size: 15px;
+  word-break: break-word;
+}
+.cc-scan-party div {
+  color: var(--text-soft);
+}
+.cc-barcode-cell {
+  display: inline-block;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #ffffff;
+  cursor: pointer;
+  overflow: hidden;
+}
+.cc-barcode-cell:hover {
+  border-color: var(--accent);
+}
+.cc-barcode-cell svg {
+  width: 150px;
+}
+.cc-barcode-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 156px;
+}
+@media (max-width: 640px) {
+  .cc-scan-facts {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .cc-modal-wide .cc-grid-2 {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ---------------------------------------------------------------------- */
@@ -1587,4 +1661,23 @@ table.cc-table tr.cc-table-expanded:hover > td {
   margin-top: 2px;
   font-size: 11.5px;
   color: var(--text-soft);
+}
+.cc-label-codes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.cc-details-barcode {
+  background: #ffffff;
+}
+.cc-details-barcode svg {
+  display: block;
+  width: 100%;
+  height: auto;
 }

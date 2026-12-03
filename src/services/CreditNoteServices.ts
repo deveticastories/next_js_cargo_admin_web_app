@@ -16,6 +16,8 @@ function toFrontend(doc: BackendDoc): CreditNoteEntry {
     date: String(doc.createdAt ?? ""),
     amount: Number(doc.amount ?? 0),
     description: doc.description ? String(doc.description) : "",
+    // The backend defaults to "Other" (older entries have no value at all).
+    assigned: doc.assigned === "Our Pickup Boy" ? "Our Pickup Boy" : "Other",
   };
 }
 
@@ -23,6 +25,7 @@ function toBackend(body: Record<string, unknown>) {
   return {
     amount: body.amount !== undefined && body.amount !== "" ? Number(body.amount) : undefined,
     description: body.description ?? undefined,
+    assigned: body.assigned || undefined,
   };
 }
 
