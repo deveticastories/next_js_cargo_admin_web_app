@@ -304,7 +304,7 @@ export interface PackingList {
   repackedBy?: string;
   /** True once saved from the Ready to ship screen. */
   readySaved?: boolean;
-  /** Running bundle mark ID (1, 2, 3, ...) assigned by the server on the bundle's first save. */
+  /** Running bundle mark ID (1, 2, 3, ...), derived client-side by `computeBundleMarkIds` (not stored server-side). */
   bundleMarkId?: number;
 }
 

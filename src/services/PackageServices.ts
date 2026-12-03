@@ -69,9 +69,18 @@ export function nameOf(ref: string | RefOrId | undefined, list: { id: string; na
   return list.find((item) => item.id === id)?.name ?? "";
 }
 
+/**
+ * Deleting a booking doesn't delete its Package — the booking is soft-deleted (`isDeleted`) or,
+ * if removed straight from the DB, populates as `null`. Such orphans are dropped here so they
+ * don't keep inflating `computeBundleMarkIds` or show up on any screen.
+ */
 export async function getAllPackages(): Promise<PackageDoc[]> {
   const res = await http.get<{ packageList?: PackageDoc[] }>(API_ENDPOINTS.PACKAGES.BASE);
-  return res.packageList ?? [];
+  return (res.packageList ?? []).filter((p) => {
+    const booking = p.booking as string | (RefOrId & { isDeleted?: boolean }) | null;
+    if (!booking) return false;
+    return !(typeof booking === "object" && booking.isDeleted);
+  });
 }
 
 export async function getPackageByBooking(bookingId: string): Promise<PackageDoc | null> {
